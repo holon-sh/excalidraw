@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test, type TestContext } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { createApps } from "holon-sh/runtime";
+import { bindApps } from "holon-sh/runtime";
 import type { Element } from "../src/tools.ts";
 
 const element = (id: string, version: number, versionNonce = 0): Element => ({
@@ -25,7 +25,7 @@ async function start(t: TestContext, env: Record<string, string> = {}) {
   t.after(() => server.kill());
   const [, origin] = (await once(server.stdout, "data")).toString().match(/Serving (\S+)\//)!;
   const endpoint = `${origin}/mcp/excalidraw`;
-  const board = createApps({ name: "page", version: "1.0.0" }, { excalidraw: null }, { excalidraw: { endpoint } }).excalidraw!;
+  const board = bindApps({ name: "page", version: "1.0.0" }, { excalidraw: null }, { excalidraw: { endpoint } }).excalidraw;
   t.after(() => board.close());
   const call = async (name: string, args: Record<string, unknown>): Promise<any> => {
     const result = (await board.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[]; structuredContent?: unknown };
