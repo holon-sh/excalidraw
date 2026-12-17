@@ -38,7 +38,7 @@
   <svg x="152" y="164" width="16" height="16" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#f2efe7" stroke="#d8d4c8" stroke-width="2" /><circle cx="32" cy="32" r="21" fill="url(#holon-orb)" /></svg>
   <text x="175" y="178" class="sans ink" font-size="13">Excalidraw · Holon</text>
   <rect x="84" y="200" width="312" height="26" rx="13" fill="#efece5" />
-  <text x="100" y="218" class="sans muted" font-size="13">excalidraw.holonlabs.io/?board=demo</text>
+  <text x="100" y="218" class="sans muted" font-size="13">excalidraw.holon.tools/?board=demo</text>
   <rect x="92" y="262" width="104" height="48" rx="9" class="shape" />
   <text x="144" y="291" class="sans ink" font-size="15" text-anchor="middle">Browser</text>
   <rect x="276" y="262" width="116" height="48" rx="9" class="shape" />
