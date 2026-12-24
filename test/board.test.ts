@@ -18,7 +18,7 @@ const element = (id: string, version: number, versionNonce = 0): Element => ({
 /** Runs the board on its own, and calls it as pages and agents do: over MCP. */
 async function start(t: TestContext, env: Record<string, string> = {}) {
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("S3_")));
-  const server = spawn(process.execPath, ["src/serve.ts"], {
+  const server = spawn("node_modules/.bin/holon-serve", ["src/server.ts"], {
     env: { ...inherited, ...env, PORT: "0" },
     stdio: ["ignore", "pipe", "inherit"],
   });

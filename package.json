@@ -9,7 +9,7 @@
   "scripts": {
     "prebuild": "holon types generate",
     "build": "tsc --noEmit && vite build",
-    "serve": "node src/serve.ts",
+    "serve": "holon-serve src/server.ts",
     "test": "node --test"
   },
   "dependencies": {

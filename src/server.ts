@@ -44,24 +44,12 @@ async function store(board: string, elements: Element[], by?: string) {
   return stored;
 }
 
-/** Shows an agent's cursor on the shapes it just changed. */
-function agent(board: string, { ids, elements }: ReturnType<typeof draw>) {
-  const drawn = elements.find(({ id }) => id === ids.at(-1));
-  if (!drawn) return;
-  const { x, y, width, height } = drawn;
-  cursors.set(
-    { board, client: "agent" },
-    { id: "agent", name: "Agent", x: x + width / 2, y: y + height / 2, selected: ids },
-    AGENT_LINGERS,
-  );
-}
-
 const result = <Output extends object>(output: Output, text = JSON.stringify(output)) => ({
   content: [{ type: "text" as const, text }],
   structuredContent: output,
 });
 
-export function createServer() {
+function createServer() {
   const server = new McpServer({ name, title, description, version, websiteUrl, icons });
   events.serve(server);
   page.serve(server);
@@ -70,11 +58,15 @@ export function createServer() {
     const { origin } = getContext(ctx.http);
     return result({ board, url: `${origin}/?board=${board}`, shapes: describe(await boards.elements(board)) });
   });
-  server.registerTool("draw", tools.draw, async ({ board, shapes, direction }) => {
-    const drawn = draw(await boards.elements(board), shapes, direction);
-    await store(board, drawn.elements);
-    agent(board, drawn);
-    return result({ ids: drawn.ids });
+  server.registerTool("draw", tools.draw, async ({ board, ...drawing }) => {
+    const { ids, elements } = draw(await boards.elements(board), drawing);
+    await store(board, elements);
+    const last = elements.find(({ id }) => id === ids.at(-1));
+    if (last) {
+      const [x, y] = [last.x + last.width / 2, last.y + last.height / 2];
+      cursors.set({ board, client: "agent" }, { id: "agent", name: "Agent", x, y, selected: ids }, AGENT_LINGERS);
+    }
+    return result({ ids });
   });
   server.registerTool("erase", tools.erase, async ({ board, ids }) => {
     const erased = erase(await boards.elements(board), ids);
@@ -103,4 +95,4 @@ export function createServer() {
   return server;
 }
 
-export default createMcpHandler(createServer, { legacy: "reject" });
+export default createMcpHandler(createServer);
