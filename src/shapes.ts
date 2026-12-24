@@ -4,7 +4,7 @@ import { generateKeyBetween } from "fractional-indexing";
 import type { z } from "zod";
 import type { Element, tools } from "./tools.ts";
 
-type Draw = z.infer<typeof tools.draw.inputSchema>;
+type Draw = Omit<z.infer<typeof tools.draw.inputSchema>, "board">;
 /** What an agent draws: a box, some text, an arrow between two shapes, or a frame around shapes. */
 type Shape = Draw["shapes"][number] & { id: string };
 /** A board element as an agent reads it. An arrow's width and height run from its start to its end. */
@@ -492,11 +492,7 @@ function enclose(draft: Draft) {
  * element, and any other is new. Returns each shape's id, in order, and the
  * elements to store.
  */
-export function draw(
-  stored: Map<string, Element>,
-  shapes: Draw["shapes"],
-  direction?: Draw["direction"],
-) {
+export function draw(stored: Map<string, Element>, { shapes, direction }: Draw) {
   const draft = new Draft(stored);
   const named = shapes.map((shape) => ({ ...shape, id: shape.id ?? name() }));
   const typed = (type: string) =>

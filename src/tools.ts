@@ -3,10 +3,8 @@ import { z } from "zod";
 /** Hides a tool that only the board's page calls from agents. */
 const page = { ui: { visibility: ["app"] } };
 
-const board = z
-  .string()
-  .regex(/^[A-Za-z0-9_-]{1,64}$/)
-  .describe("The board's id, as in its URL.");
+const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+const board = id.describe("The board's id, as in its URL.");
 
 const shape = z.strictObject({
   id: z
@@ -93,10 +91,7 @@ const cursor = z.object({
   selected: z.array(z.string()),
 });
 
-const image = z
-  .string()
-  .regex(/^[A-Za-z0-9_-]{1,64}$/)
-  .describe("The fileId of the image's Excalidraw element.");
+const image = id.describe("The fileId of the image's Excalidraw element.");
 
 /** An image's file as a data URL, which is 1.5 MB of image at its longest. */
 const dataURL = z
