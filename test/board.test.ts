@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import { test, type TestContext } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { bindApps } from "holon-sh/runtime";
+import { Cursors } from "../src/cursors.ts";
 import type { Element } from "../src/tools.ts";
 
 const element = (id: string, version: number, versionNonce = 0): Element => ({
@@ -26,9 +27,8 @@ async function start(t: TestContext, env: Record<string, string> = {}) {
   const [, origin] = (await once(server.stdout, "data")).toString().match(/Serving (\S+)\//)!;
   const endpoint = `${origin}/mcp/excalidraw`;
   const board = bindApps({ name: "page", version: "1.0.0" }, { excalidraw: null }, { excalidraw: { endpoint } }).excalidraw;
-  t.after(() => board.close());
   const call = async (name: string, args: Record<string, unknown>): Promise<any> => {
-    const result = (await board.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[]; structuredContent?: unknown };
+    const result = (await board.tools.call({ name, arguments: args })) as { isError?: boolean; content: { text: string }[]; structuredContent?: unknown };
     // A refused call says why in its text, which is what an agent reads.
     if (result.isError) throw new Error(result.content[0]!.text);
     return result.structuredContent;
@@ -109,13 +109,33 @@ test("on its own, the board answers 2025 clients, and a page hears what the othe
   });
   assert.match(await legacy.text(), /"protocolVersion":"2025-06-18"/);
 
-  const changes = await board.ext.events.subscribe("board.changed", { board: "b", client: "me" });
+  const changes = await board.events.subscribe("board.changed", { board: "b", client: "me" });
   const presence = { name: "Ann", x: 1, y: 2, selected: [] };
   for (const [client, id] of [["me", "mine"], ["you", "yours"]] as const)
-    await board.callTool({ name: "sync", arguments: { board: "b", client, elements: [element(id, 1)], presence } });
+    await board.tools.call({ name: "sync", arguments: { board: "b", client, elements: [element(id, 1)], presence } });
   const heard: unknown[] = [];
   for await (const { data } of changes) if (heard.push(data) === 2) break;
   assert.deepEqual(heard, [{ seq: 2, elements: [element("yours", 1)] }, { cursors: [{ id: "you", ...presence }] }]);
+});
+
+test("a page's cursor stays while the page follows its board, and leaves a while after the page's last stream ends", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const left: string[] = [];
+  const cursors = new Cursors(({ client }) => left.push(client));
+  const [ann, bob] = [{ board: "b", client: "ann" }, { board: "b", client: "bob" }];
+  const at = (id: string) => ({ id, name: id, x: 1, y: 2, selected: [] });
+  cursors.set(ann, at("ann"), 100);
+  cursors.follow(ann);
+  cursors.follow(ann);
+  cursors.unfollow(ann);
+  cursors.set(bob, at("bob"), 100);
+  t.mock.timers.tick(100);
+  assert.deepEqual([left, cursors.seen(bob), cursors.seen(ann)], [["bob"], [at("ann")], []]);
+  cursors.unfollow(ann);
+  t.mock.timers.tick(99);
+  assert.deepEqual([left, cursors.seen(bob)], [["bob"], [at("ann")]]);
+  t.mock.timers.tick(1);
+  assert.deepEqual([left, cursors.seen(bob)], [["bob", "ann"], []]);
 });
 
 test("draw makes labelled boxes, text and the arrows between them, moves and erases them, and refuses what it cannot draw", async (t) => {
