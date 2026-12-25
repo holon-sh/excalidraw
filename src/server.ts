@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { EventsExtension } from "@modelcontextprotocol/server/ext/events";
 import { getContext } from "holon-sh/context";
-import { createEvents } from "holon-sh/ext/events";
 import { createPage } from "holon-sh/page";
 import { Boards } from "./boards.ts";
+import { Cursors } from "./cursors.ts";
 import descriptor from "../server.json" with { type: "json" };
 import { describe, draw, erase } from "./shapes.ts";
 import { bucket, memory } from "./store.ts";
@@ -18,20 +19,17 @@ export const frontend = new URL("../dist/web/", import.meta.url);
 const page = createPage(new URL("../dist/mcp/index.html", import.meta.url), { csp: { resourceDomains: ["https://esm.sh"] } });
 const kept = bucket(process.env) ?? memory();
 const boards = new Boards(kept);
-const events = createEvents();
+const events = new EventsExtension();
 /** Tells every other page on a board what `by` changed, as the `board.changed` event. */
-const changes = events.event("board.changed", {
+const changes = events.registerEvent("board.changed", {
   ...changed,
-  match: ({ board, by }: Told, page) => board === page.board && by !== page.client,
-  transform: ({ board, by, ...change }: Told) => change,
+  emitOnly: true,
+  match: (_, { _meta }, page) => _meta?.board === page.board && _meta.by !== page.client,
+  onSubscribe: (_, page) => cursors.follow(page),
+  onUnsubscribe: (_, page) => cursors.unfollow(page),
 });
-type Told = Change & { board: string; by?: string };
-/** Where everyone is on each board: a page's cursor while the page follows the board, and any cursor while it moves. */
-const cursors = changes.presence<Cursor>(({ board, client }, cursor) => ({
-  board,
-  by: client,
-  ...(cursor ? { cursors: [cursor] } : { gone: [client] }),
-}));
+const tell = (board: string, by: string | undefined, data: Change) => changes.emit({ data, _meta: { board, by } });
+const cursors = new Cursors(({ board, client }) => void tell(board, client, { gone: [client] }));
 /** A person's cursor stays this long after their page stopped following the board, or last sent it if it never did. */
 const PERSON_LINGERS = 15_000;
 /** An agent's cursor stays this long on what it drew. */
@@ -40,8 +38,14 @@ const AGENT_LINGERS = 5000;
 /** Stores the elements that win over the board's copies, and tells the other pages on the board. */
 async function store(board: string, elements: Element[], by?: string) {
   const stored = await boards.merge(board, elements);
-  if (stored.elements.length) changes.emit({ board, by, ...stored });
+  if (stored.elements.length) await tell(board, by, stored);
   return stored;
+}
+
+/** Shows where someone is on a board, and tells the other pages on it. */
+function point(page: { board: string; client: string }, cursor: Cursor, linger: number) {
+  cursors.set(page, cursor, linger);
+  return tell(page.board, page.client, { cursors: [cursor] });
 }
 
 const result = <Output extends object>(output: Output, text = JSON.stringify(output)) => ({
@@ -50,12 +54,10 @@ const result = <Output extends object>(output: Output, text = JSON.stringify(out
 });
 
 function createServer() {
-  const server = new McpServer({ name, title, description, version, websiteUrl, icons });
-  events.serve(server);
-  page.serve(server);
+  const server = new McpServer({ name, title, description, version, websiteUrl, icons }, { extensions: [events, page] });
   server.registerTool("read_board", { ...tools.read_board, _meta: page.meta }, async ({ board = randomUUID().slice(0, 8) }, ctx) => {
     // The page is mounted at the app's root.
-    const { origin } = getContext(ctx.http);
+    const { origin } = getContext(ctx.http!);
     return result({ board, url: `${origin}/?board=${board}`, shapes: describe(await boards.elements(board)) });
   });
   server.registerTool("draw", tools.draw, async ({ board, ...drawing }) => {
@@ -64,7 +66,7 @@ function createServer() {
     const last = elements.find(({ id }) => id === ids.at(-1));
     if (last) {
       const [x, y] = [last.x + last.width / 2, last.y + last.height / 2];
-      cursors.set({ board, client: "agent" }, { id: "agent", name: "Agent", x, y, selected: ids }, AGENT_LINGERS);
+      await point({ board, client: "agent" }, { id: "agent", name: "Agent", x, y, selected: ids }, AGENT_LINGERS);
     }
     return result({ ids });
   });
@@ -75,7 +77,7 @@ function createServer() {
   });
   server.registerTool("sync", tools.sync, async ({ board, client, since, elements, presence }) => {
     const stored = await store(board, elements, client);
-    if (presence) cursors.set({ board, client }, { id: client, ...presence }, PERSON_LINGERS);
+    if (presence) await point({ board, client }, { id: client, ...presence }, PERSON_LINGERS);
     // A page subscribed to the board's changes is told the rest there.
     const changed = since === undefined ? { seq: stored.seq, elements: [] } : await boards.since(board, since);
     const others = changed.elements.filter((element) => !stored.elements.includes(element));
