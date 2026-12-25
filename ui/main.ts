@@ -23,10 +23,10 @@ import "./styles.css";
 
 const lifetime = new AbortController();
 const status = document.querySelector<HTMLElement>("#status")!;
-const app = await connect();
+const { app, view, opened } = await connect();
 // The board takes its embedded height before Excalidraw measures it, which a
 // page in a background tab may not do again before it fits the board.
-if (app.view) document.documentElement.classList.add("mcp-app");
+if (view) document.documentElement.classList.add("mcp-app");
 
 /** Names this page to the server and to the other pages. */
 const client = crypto.randomUUID().slice(0, 8);
@@ -66,9 +66,9 @@ const link = (url: string, text: string) =>
       target: "_blank",
       rel: "noopener",
       onClick: (event) => {
-        if (!app.view?.getHostCapabilities()?.openLinks) return;
+        if (!view?.getHostCapabilities()?.openLinks) return;
         event.preventDefault();
-        app.view.openLink({ url }).catch(console.warn);
+        view.openLink({ url }).catch(console.warn);
       },
     },
     text,
@@ -216,10 +216,8 @@ function images() {
       continue;
     }
     const moved = file
-      ? app.tools
-          .put_image({ board, id, dataURL: file.dataURL }, { signal: lifetime.signal })
-          .then(() => true)
-      : app.tools.get_image({ board, id }, { signal: lifetime.signal }).then(({ dataURL }) => {
+      ? app.put_image({ board, id, dataURL: file.dataURL }, { signal: lifetime.signal }).then(() => true)
+      : app.get_image({ board, id }, { signal: lifetime.signal }).then(({ dataURL }) => {
           if (!dataURL) return false;
           const mimeType = dataURL.slice("data:".length, dataURL.indexOf(";"));
           excalidraw.addFiles([{ id, dataURL, mimeType, created: Date.now() } as BinaryFileData]);
@@ -337,7 +335,7 @@ function send() {
   for (const { id, version } of elements) known.set(id, version);
   told = JSON.stringify(mine);
   sending = true;
-  app.tools
+  app
     .sync(
       { board, client, elements, presence: mine, ...(poll && { since }) },
       { signal: lifetime.signal },
@@ -366,12 +364,12 @@ function send() {
     );
 }
 
-if (app.view) {
-  app.view.onteardown = async () => {
+if (view) {
+  view.onteardown = async () => {
     lifetime.abort();
     return {};
   };
-  app.opened.then((opened) => {
+  opened.then((opened) => {
     ({ board, url: address } =
       opened.tool === "read_board"
         ? opened.output
@@ -388,7 +386,7 @@ if (app.view) {
   history.replaceState(null, "", url);
   address = url.href;
   // Hears the board's changes, and reads the board as it stands: now, and whenever the server skipped some.
-  const changes = await app.ext.events.subscribe("board.changed", { board, client }, { onGap: read });
+  const changes = await app.events.subscribe("board.changed", { board, client }, { onGap: read });
   read();
   for await (const { data } of changes) apply(data);
 }
