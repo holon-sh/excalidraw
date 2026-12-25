@@ -26,7 +26,7 @@
     "@types/node": "26.6.4",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
-    "holon-types": "0.0.1-dev.138",
+    "holon-types": "0.0.1-dev.140",
     "typescript": "7.0.2",
     "vite": "8.3.3"
   },
