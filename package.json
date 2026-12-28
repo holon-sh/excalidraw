@@ -17,8 +17,8 @@
     "@modelcontextprotocol/server": "2.6.0",
     "aws4fetch": "1.0.20",
     "fractional-indexing": "3.2.0",
-    "holon-sh": "^0.0.1-dev.128",
-    "holon-ui": "^0.0.1-dev.56",
+    "holon-sh": "^0.0.1-dev.193",
+    "holon-ui": "^0.0.1-dev.80",
     "zod": "4.6.5"
   },
   "devDependencies": {
@@ -26,7 +26,7 @@
     "@types/node": "26.6.4",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
-    "holon-types": "0.0.1-dev.140",
+    "holon-types": "0.0.1-dev.148",
     "typescript": "7.1.2",
     "vite": "8.3.3"
   },

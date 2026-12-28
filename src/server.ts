@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { EventsExtension } from "@modelcontextprotocol/server/ext/events";
-import { getContext } from "holon-sh/context";
+import { getContext } from "holon-sh";
 import { createPage } from "holon-sh/page";
 import { Boards } from "./boards.ts";
 import { Cursors } from "./cursors.ts";
