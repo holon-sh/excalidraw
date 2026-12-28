@@ -386,7 +386,8 @@ if (view) {
   history.replaceState(null, "", url);
   address = url.href;
   // Hears the board's changes, and reads the board as it stands: now, and whenever the server skipped some.
-  const changes = await app.events.subscribe("board.changed", { board, client }, { onGap: read });
+  const changes = app["board.changed"];
+  const now = await changes.now({ board, client });
   read();
-  for await (const { data } of changes) apply(data);
+  for await (const { data } of changes.subscribe({ board, client }, { since: now, onGap: read })) apply(data);
 }

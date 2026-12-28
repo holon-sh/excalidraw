@@ -109,7 +109,10 @@ test("on its own, the board answers 2025 clients, and a page hears what the othe
   });
   assert.match(await legacy.text(), /"protocolVersion":"2025-06-18"/);
 
-  const changes = await board.events.subscribe("board.changed", { board: "b", client: "me" });
+  const me = { board: "b", client: "me" };
+  const contract = { tools: [], events: [{ name: "board.changed" }] } as const;
+  const changed = bindApps({ name: "page", version: "1.0.0" }, { excalidraw: contract }, { excalidraw: { endpoint } }).excalidraw["board.changed"];
+  const changes = changed.subscribe(me, { since: await changed.now(me) });
   const presence = { name: "Ann", x: 1, y: 2, selected: [] };
   for (const [client, id] of [["me", "mine"], ["you", "yours"]] as const)
     await board.tools.call({ name: "sync", arguments: { board: "b", client, elements: [element(id, 1)], presence } });
