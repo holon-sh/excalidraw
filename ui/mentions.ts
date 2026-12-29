@@ -61,7 +61,7 @@ export function mentionEditor(editor: HTMLElement, suggestion: HTMLButtonElement
     const position = caret(editor);
     const text = current();
     const suffix = text.slice(position).match(/^[a-z]*/i)?.[0] ?? "";
-    write(text.slice(0, start) + "@agent " + text.slice(position + suffix.length).trimStart(), start + "@agent ".length);
+    write(text.slice(0, start) + "@agent " + text.slice(position + suffix.length).replace(/^[^\S\n]+/, ""), start + "@agent ".length);
   }
   function insertText(text: string) {
     const focus = caret(editor);

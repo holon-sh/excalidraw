@@ -60,9 +60,17 @@ export function mountBoardChat(board: string, initiallyOpen: boolean, showElemen
   let request = 0;
   let serial = "";
   let posting = false;
+  let connected = true;
   let pendingTurn = false;
+  let sendError = "";
   let retry: { id: string; text: string } | undefined;
   const editor = mentionEditor(draft, btn("[data-suggestion]"), () => void send());
+
+  function report() {
+    const text = sendError || (!connected ? "Chat is unavailable. Reconnecting…" : pendingTurn ? "Agent is working…" : "");
+    // A screen reader reads the status out each time it is written
+    if (status.textContent !== text) status.textContent = text;
+  }
 
   function render(snapshot: Snapshot) {
     guest.hidden = snapshot.viewer !== null;
@@ -103,24 +111,20 @@ export function mountBoardChat(board: string, initiallyOpen: boolean, showElemen
   async function refresh(signal: AbortSignal) {
     const version = ++request;
     const snapshot = await chat.read_board_chat({ board }, { signal, timeout: 8000 });
-    if (!signal.aborted && version === request) render(snapshot);
+    if (signal.aborted || version !== request) return;
+    render(snapshot);
+    connected = true;
+    report();
   }
 
   async function poll(signal: AbortSignal) {
     try {
       await refresh(signal);
-      if (status.dataset.connection) {
-        delete status.dataset.connection;
-        status.textContent = "";
-      }
-      if (pendingTurn && !status.textContent) status.textContent = "Agent is working…";
-      else if (!pendingTurn && status.textContent === "Agent is working…") status.textContent = "";
     } catch {
-      if (!signal.aborted && !status.textContent) {
-        status.dataset.connection = "error";
-        status.textContent = "Chat is unavailable. Reconnecting…";
-        empty.hidden = true;
-      }
+      if (signal.aborted) return;
+      connected = false;
+      empty.hidden = true;
+      report();
     }
     if (!signal.aborted) setTimeout(() => { if (!signal.aborted) void poll(signal); }, document.hidden ? 8000 : 1600);
   }
@@ -132,15 +136,17 @@ export function mountBoardChat(board: string, initiallyOpen: boolean, showElemen
     retry = retry?.text === text ? retry : { id: crypto.randomUUID(), text };
     posting = true;
     sendButton.disabled = true;
-    status.textContent = "";
+    sendError = "";
+    report();
     try {
       await chat.send_board_message({ board, ...retry }, { signal, timeout: 8000 });
       retry = undefined;
       if (editor.current().trim() === text) editor.clear();
       void refresh(signal).catch(() => {});
     } catch (error) {
-      if (!signal.aborted) status.textContent = error instanceof ToolCallError
-        ? error.message : "Couldn’t send the message. Try again.";
+      if (signal.aborted) return;
+      sendError = error instanceof ToolCallError ? error.message : "Couldn’t send the message. Try again.";
+      report();
     } finally {
       posting = false;
       sendButton.disabled = false;
