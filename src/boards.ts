@@ -9,10 +9,9 @@ type Board = {
   /** Counts the elements stored so far, so a page can ask for what came after. */
   seq: number;
   elements: Map<string, { element: Element; seq: number }>;
-  /** When a call last used the board. */
-  used: number;
   /** The save to come, while the board has changes the store lacks. */
-  saving?: ReturnType<typeof setTimeout>;
+  saving?: NodeJS.Timeout;
+  unused: NodeJS.Timeout;
 };
 
 const MAX_ELEMENTS = 5000;
@@ -28,8 +27,7 @@ export class Boards {
   /** When this memory began. A page that sees it change sends its board again. */
   readonly epoch = Date.now();
   private readonly store: Store;
-  private readonly boards = new Map<string, Board>();
-  private readonly loading = new Map<string, Promise<Board>>();
+  private readonly boards = new Map<string, Promise<Board>>();
 
   constructor(store: Store) {
     this.store = store;
@@ -79,39 +77,34 @@ export class Boards {
 
   /** The board in memory, read from the store when it is not there. */
   private async open(id: string): Promise<Board> {
-    const now = Date.now();
-    for (const [other, { saving, used }] of this.boards)
-      if (!saving && now - used > KEEP) this.boards.delete(other);
-    const board = this.boards.get(id) ?? (await this.load(id));
-    board.used = now;
+    const opening = this.boards.get(id) ?? this.load(id);
+    this.boards.set(id, opening);
+    const board = await opening;
+    board.unused.refresh();
     return board;
   }
 
-  /** Reads a board once, however many calls are waiting for it. */
-  private load(id: string): Promise<Board> {
-    let loading = this.loading.get(id);
-    if (!loading) {
-      loading = this.store
-        .read(`${id}.json`)
-        .then((json) => {
-          const kept = json === undefined ? undefined : saved.parse(JSON.parse(json));
-          // A page cannot tell which of these it has, so each counts as the latest.
-          const seq = kept?.seq ?? 0;
-          const elements = kept?.elements.map((element) => [element.id, { element, seq }] as const);
-          const board = { seq, elements: new Map(elements), used: Date.now() };
-          this.boards.set(id, board);
-          return board;
-        })
-        .finally(() => this.loading.delete(id));
-      this.loading.set(id, loading);
+  private async load(id: string): Promise<Board> {
+    try {
+      const json = await this.store.read(`${id}.json`);
+      const { seq, elements } = json === undefined ? { seq: 0, elements: [] } : saved.parse(JSON.parse(json));
+      // A page cannot tell which of these it has, so each counts as the latest.
+      return {
+        seq,
+        elements: new Map(elements.map((element) => [element.id, { element, seq }])),
+        unused: setTimeout(() => this.boards.delete(id), KEEP).unref(),
+      };
+    } catch (error) {
+      this.boards.delete(id);
+      throw error;
     }
-    return loading;
   }
 
   /** Saves a changed board shortly, and tries again if the store refuses. */
   private save(id: string, board: Board) {
     board.saving ??= setTimeout(() => {
       board.saving = undefined;
+      board.unused.refresh();
       const fresh = Date.now() - KEEP_ERASED;
       const elements = [...board.elements.values()]
         .map(({ element }) => element)

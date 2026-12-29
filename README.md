@@ -1,6 +1,6 @@
 # Excalidraw
 
-[excalidraw.holonlabs.io](https://excalidraw.holonlabs.io) hosts an [Excalidraw](https://github.com/excalidraw/excalidraw) server entirely over MCP on [Holon](https://holonlabs.ai). Point any agent to it and collaborate with them in real-time.
+[excalidraw.holon.tools](https://excalidraw.holon.tools) hosts an [Excalidraw](https://github.com/excalidraw/excalidraw) server entirely over MCP on [Holon](https://holonlabs.ai). Point any agent to it and collaborate with them in real-time.
 
 ![A person and an AI agent drawing on one board, each with a cursor](.github/demo.gif)
 

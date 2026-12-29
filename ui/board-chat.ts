@@ -102,7 +102,7 @@ export function mountBoardChat(board: string, initiallyOpen: boolean, showElemen
 
   async function refresh(signal: AbortSignal) {
     const version = ++request;
-    const snapshot = await chat.tools.read_board_chat({ board }, { signal, timeout: 8000 });
+    const snapshot = await chat.read_board_chat({ board }, { signal, timeout: 8000 });
     if (!signal.aborted && version === request) render(snapshot);
   }
 
@@ -134,13 +134,13 @@ export function mountBoardChat(board: string, initiallyOpen: boolean, showElemen
     sendButton.disabled = true;
     status.textContent = "";
     try {
-      await chat.tools.send_board_message({ board, ...retry }, { signal, timeout: 8000 });
+      await chat.send_board_message({ board, ...retry }, { signal, timeout: 8000 });
       retry = undefined;
       if (editor.current().trim() === text) editor.clear();
       void refresh(signal).catch(() => {});
     } catch (error) {
       if (!signal.aborted) status.textContent = error instanceof ToolCallError
-        ? error.text ?? "Couldn’t send the message." : "Couldn’t send the message. Try again.";
+        ? error.message : "Couldn’t send the message. Try again.";
     } finally {
       posting = false;
       sendButton.disabled = false;

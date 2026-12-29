@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 mkdir -p "$scratch/excalidraw"
-printf '%s\n' '{"type":"module","dependencies":{"holon-ui":"0.0.1-dev.19"}}' > "$scratch/excalidraw/package.json"
+printf '%s\n' '{"type":"module","dependencies":{"holon-ui":"0.0.1-dev.83"}}' > "$scratch/excalidraw/package.json"
 holon types generate "$scratch/excalidraw" -s "excalidraw-chat=$chat"
-cp "$scratch/excalidraw"/generated/holon-ui/index.* ui/chat-sdk/
+rm -rf ui/chat-sdk
+cp -R "$scratch/excalidraw/generated/holon-ui" ui/chat-sdk

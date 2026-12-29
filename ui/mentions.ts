@@ -81,13 +81,22 @@ export function mentionEditor(editor: HTMLElement, suggestion: HTMLButtonElement
     event.preventDefault();
     insertText(event.data);
   });
-  editor.addEventListener("input", (event) => {
-    if (event instanceof InputEvent && event.isComposing) return;
+  function format() {
     write(current(), caret(editor));
     suggest();
+  }
+  editor.addEventListener("input", (event) => {
+    if (!(event instanceof InputEvent && event.isComposing)) format();
+  });
+  // The last input event of a composition still counts as composing
+  editor.addEventListener("compositionend", format);
+  document.addEventListener("selectionchange", () => {
+    if (!suggestion.hidden) suggest();
   });
   editor.addEventListener("keydown", (event) => {
     if (event.isComposing) return;
+    // selectionchange can come after the next key
+    if (!suggestion.hidden) suggest();
     if (event.key === "Escape" && !suggestion.hidden) {
       event.preventDefault();
       event.stopPropagation();

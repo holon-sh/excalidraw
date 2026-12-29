@@ -8,17 +8,17 @@
     "url": "https://github.com/holon-sh/excalidraw",
     "source": "github"
   },
-  "websiteUrl": "https://excalidraw.holonlabs.io",
+  "websiteUrl": "https://excalidraw.holon.tools",
   "icons": [
     {
-      "src": "https://excalidraw.holonlabs.io/favicon.svg",
+      "src": "https://excalidraw.holon.tools/favicon.svg",
       "mimeType": "image/svg+xml",
       "sizes": [
         "any"
       ]
     },
     {
-      "src": "https://excalidraw.holonlabs.io/apple-touch-icon.png",
+      "src": "https://excalidraw.holon.tools/apple-touch-icon.png",
       "mimeType": "image/png",
       "sizes": [
         "180x180"
@@ -78,7 +78,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://excalidraw.holonlabs.io/mcp/excalidraw"
+      "url": "https://excalidraw.holon.tools/mcp/excalidraw"
     }
   ]
 }

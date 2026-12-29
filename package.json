@@ -9,16 +9,16 @@
   "scripts": {
     "prebuild": "holon types generate",
     "build": "tsc --noEmit && vite build",
-    "serve": "node src/serve.ts",
+    "serve": "holon-serve src/server.ts",
     "test": "node --test"
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.3",
-    "@modelcontextprotocol/server": "2.3.1",
+    "@modelcontextprotocol/server": "2.6.0",
     "aws4fetch": "1.0.20",
     "fractional-indexing": "3.2.0",
-    "holon-sh": "^0.0.1-dev.32",
-    "holon-ui": "^0.0.1-dev.18",
+    "holon-sh": "^0.0.1-dev.194",
+    "holon-ui": "^0.0.1-dev.83",
     "zod": "4.6.5"
   },
   "devDependencies": {
@@ -26,8 +26,8 @@
     "@types/node": "26.6.4",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
-    "holon-types": "0.0.1-dev.46",
-    "typescript": "7.0.2",
+    "holon-types": "0.0.1-dev.151",
+    "typescript": "7.1.2",
     "vite": "8.3.3"
   },
   "imports": {
