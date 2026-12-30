@@ -1,5 +1,6 @@
 # Publishes the image to Docker Hub and the server to the MCP Registry
-# when a tag v<version> is pushed, where <version> is the version in server.json.
+# when a tag v<version> is pushed, where <version> is the version in src/server.ts
+# and .github/server.json.
 name: Release
 on:
   push:
@@ -17,11 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Check the tag against server.json
+      - name: Check the tag against the app and server.json
         run: |
-          version=$(jq -r .version server.json)
-          image=$(jq -r '.packages[] | select(.registryType == "oci") | .identifier' server.json)
+          version=$(jq -r .version .github/server.json)
+          image=$(jq -r '.packages[] | select(.registryType == "oci") | .identifier' .github/server.json)
           test "$GITHUB_REF_NAME" = "v$version" || { echo "::error::Tag $GITHUB_REF_NAME is not v$version"; exit 1; }
+          grep -qF "version: \"$version\"" src/server.ts || { echo "::error::The version in src/server.ts is not $version"; exit 1; }
           test "$image" = "docker.io/holonlabs/excalidraw:$version" || { echo "::error::The image in server.json is $image"; exit 1; }
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
@@ -59,4 +61,4 @@ jobs:
             --certificate-oidc-issuer https://token.actions.githubusercontent.com "$archive"
           tar xzf "$archive" mcp-publisher
           ./mcp-publisher login github-oidc
-          ./mcp-publisher publish
+          ./mcp-publisher publish .github/server.json
