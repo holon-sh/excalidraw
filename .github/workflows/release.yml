@@ -1,6 +1,5 @@
 # Publishes the image to Docker Hub and the server to the MCP Registry
-# when a tag v<version> is pushed, where <version> is the version in src/server.ts
-# and .github/server.json.
+# when a tag v<version> is pushed, where <version> is the version in src/server.ts.
 name: Release
 on:
   push:
@@ -13,18 +12,13 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    env:
-      MCP_PUBLISHER_VERSION: v1.8.9
     steps:
       - uses: actions/checkout@v5
 
-      - name: Check the tag against the app and server.json
+      - name: Check the tag against the app's version
         run: |
-          version=$(jq -r .version .github/server.json)
-          image=$(jq -r '.packages[] | select(.registryType == "oci") | .identifier' .github/server.json)
-          test "$GITHUB_REF_NAME" = "v$version" || { echo "::error::Tag $GITHUB_REF_NAME is not v$version"; exit 1; }
+          version=${GITHUB_REF_NAME#v}
           grep -qF "version: \"$version\"" src/server.ts || { echo "::error::The version in src/server.ts is not $version"; exit 1; }
-          test "$image" = "docker.io/holonlabs/excalidraw:$version" || { echo "::error::The image in server.json is $image"; exit 1; }
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v5
@@ -41,6 +35,7 @@ jobs:
         with:
           username: holonlabs
       - uses: docker/build-push-action@v6
+        id: image
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -49,16 +44,11 @@ jobs:
             docker.io/holonlabs/excalidraw:${{ env.VERSION }}
             docker.io/holonlabs/excalidraw:latest
 
-      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
       - name: Publish to the MCP Registry
+        env:
+          IMAGE: docker.io/holonlabs/excalidraw@${{ steps.image.outputs.digest }}
         run: |
-          archive=mcp-publisher_linux_amd64.tar.gz
-          base=https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION
-          curl -fsSL -o "$archive" "$base/$archive"
-          curl -fsSL -o "$archive.sigstore.json" "$base/$archive.sigstore.json"
-          cosign verify-blob --bundle "$archive.sigstore.json" \
-            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
-            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$archive"
-          tar xzf "$archive" mcp-publisher
-          ./mcp-publisher login github-oidc
-          ./mcp-publisher publish .github/server.json
+          docker run --detach --network host "$IMAGE"
+          curl --silent --output /dev/null --retry 60 --retry-delay 1 --retry-connrefused http://127.0.0.1:3000/mcp
+          # UNRELEASED stands for the first holon-types version that has holon publish. No such version exists yet, so this line fails until one is pinned here.
+          npx --yes holon-types@UNRELEASED publish "$IMAGE" --remote https://excalidraw.holon.tools/mcp/excalidraw
