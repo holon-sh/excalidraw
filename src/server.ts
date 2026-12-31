@@ -6,7 +6,7 @@ import { createPage } from "holon-sh/page";
 import { Boards } from "./boards.ts";
 import { Cursors } from "./cursors.ts";
 import { describe, draw, erase } from "./shapes.ts";
-import { bucket, memory } from "./store.ts";
+import { bucket, defaults, memory } from "./store.ts";
 import { type Change, changed, type Cursor, type Element, tools } from "./tools.ts";
 
 export const frontend = new URL("../dist/web/", import.meta.url);
@@ -106,11 +106,11 @@ export default new App({
       description:
         "Host of the S3-compatible API that keeps boards, such as <account id>.r2.cloudflarestorage.com. Without it, boards last as long as the server does.",
     },
-    { name: "S3_BUCKET", description: "Bucket that keeps boards.", default: "excalidraw-boards" },
+    { name: "S3_BUCKET", description: "Bucket that keeps boards.", default: defaults.bucket },
     {
       name: "S3_REGION",
       description: "Region requests are signed for: auto for R2, the bucket's own for providers with regions.",
-      default: "auto",
+      default: defaults.region,
     },
     { name: "S3_ACCESS_KEY_ID", description: "Access key of a token that can read and write the bucket's objects.", isSecret: true },
     { name: "S3_SECRET_ACCESS_KEY", description: "Secret of that token.", isSecret: true },
