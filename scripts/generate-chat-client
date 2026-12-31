@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+chat=$(cd "${1:?Usage: scripts/generate-chat-client EXCALIDRAW_CHAT_CHECKOUT}" && pwd)
+cd "$(dirname "$0")/.."
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+mkdir -p "$scratch/excalidraw"
+printf '%s\n' '{"type":"module","dependencies":{"holon-ui":"0.0.1-dev.83"}}' > "$scratch/excalidraw/package.json"
+holon types generate "$scratch/excalidraw" -s "excalidraw-chat=$chat"
+rm -rf ui/chat-sdk
+cp -R "$scratch/excalidraw/generated/holon-ui" ui/chat-sdk
