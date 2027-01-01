@@ -50,5 +50,4 @@ jobs:
         run: |
           docker run --detach --network host "$IMAGE"
           curl --silent --output /dev/null --retry 60 --retry-delay 1 --retry-connrefused http://127.0.0.1:3000/mcp
-          # UNRELEASED stands for the first holon-types version that has holon publish. No such version exists yet, so this line fails until one is pinned here.
-          npx --yes holon-types@UNRELEASED publish "$IMAGE" --remote https://excalidraw.holon.tools/mcp/excalidraw
+          npx --yes holon-types@0.0.1-dev.169 publish "$IMAGE" --remote https://excalidraw.holon.tools/mcp/excalidraw
