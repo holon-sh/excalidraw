@@ -15,6 +15,9 @@ export function memory(): Store {
   };
 }
 
+/** What `S3_BUCKET` and `S3_REGION` are unless they are set. */
+export const defaults = { bucket: "excalidraw-boards", region: "auto" };
+
 /** An object nobody has written for this long is written again when it is read. */
 const REFRESH = 30 * 24 * 60 * 60_000;
 
@@ -30,10 +33,10 @@ export function bucket(env: NodeJS.ProcessEnv): Store | undefined {
     accessKeyId: S3_ACCESS_KEY_ID,
     secretAccessKey: S3_SECRET_ACCESS_KEY,
     service: "s3",
-    region: S3_REGION || "auto",
+    region: S3_REGION || defaults.region,
   });
   // An `http://` host reaches a local server.
-  const objects = `${S3_HOST.includes("://") ? S3_HOST : `https://${S3_HOST}`}/${S3_BUCKET || "excalidraw-boards"}`;
+  const objects = `${S3_HOST.includes("://") ? S3_HOST : `https://${S3_HOST}`}/${S3_BUCKET || defaults.bucket}`;
   const write = async (key: string, body: string) => {
     const response = await s3.fetch(`${objects}/${key}`, { method: "PUT", body });
     if (!response.ok) throw new Error(`Saving ${key} answered ${response.status}.`);

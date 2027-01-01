@@ -1,18 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { EventsExtension } from "@modelcontextprotocol/server/ext/events";
-import { getContext } from "holon-sh";
+import { App, getContext } from "holon-sh";
 import { createPage } from "holon-sh/page";
 import { Boards } from "./boards.ts";
 import { Cursors } from "./cursors.ts";
-import descriptor from "../server.json" with { type: "json" };
 import { describe, draw, erase } from "./shapes.ts";
-import { bucket, memory } from "./store.ts";
+import { bucket, defaults, memory } from "./store.ts";
 import { type Change, changed, type Cursor, type Element, tools } from "./tools.ts";
-
-// Holon reads the server's name, its version, its settings and the hosts it
-// may reach from server.json, so the server takes its name and version there too.
-const { name, title, description, version, websiteUrl, icons } = descriptor;
 
 export const frontend = new URL("../dist/web/", import.meta.url);
 // The page loads Excalidraw, React and fonts from esm.sh.
@@ -53,8 +48,7 @@ const result = <Output extends object>(output: Output, text = JSON.stringify(out
   structuredContent: output,
 });
 
-function createServer() {
-  const server = new McpServer({ name, title, description, version, websiteUrl, icons }, { extensions: [events, page] });
+function setup(server: McpServer) {
   server.registerTool("read_board", { ...tools.read_board, _meta: page.meta }, async ({ board = randomUUID().slice(0, 8) }, ctx) => {
     // The page is mounted at the app's root.
     const { origin } = getContext(ctx.http!);
@@ -94,7 +88,35 @@ function createServer() {
     const dataURL = await kept.read(`${board}/${id}`);
     return result({ dataURL }, dataURL ? "The image's file." : "The board has no such file.");
   });
-  return server;
 }
 
-export default createMcpHandler(createServer);
+export default new App({
+  name: "io.github.holon-sh/excalidraw",
+  version: "0.0.4",
+  description: "A shared Excalidraw board that people and agents draw on together",
+  title: "Excalidraw · Holon",
+  websiteUrl: "https://excalidraw.holon.tools",
+  icons: [
+    { src: "https://excalidraw.holon.tools/favicon.svg", mimeType: "image/svg+xml", sizes: ["any"] },
+    { src: "https://excalidraw.holon.tools/apple-touch-icon.png", mimeType: "image/png", sizes: ["180x180"] },
+  ],
+  settings: [
+    {
+      name: "S3_HOST",
+      description:
+        "Host of the S3-compatible API that keeps boards, such as <account id>.r2.cloudflarestorage.com. Without it, boards last as long as the server does.",
+    },
+    { name: "S3_BUCKET", description: "Bucket that keeps boards.", default: defaults.bucket },
+    {
+      name: "S3_REGION",
+      description: "Region requests are signed for: auto for R2, the bucket's own for providers with regions.",
+      default: defaults.region,
+    },
+    { name: "S3_ACCESS_KEY_ID", description: "Access key of a token that can read and write the bucket's objects.", isSecret: true },
+    { name: "S3_SECRET_ACCESS_KEY", description: "Secret of that token.", isSecret: true },
+  ],
+  egress: [{ host: "{S3_HOST}", ports: [443] }],
+  page,
+  extensions: [events],
+  setup,
+});
