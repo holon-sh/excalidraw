@@ -1,4 +1,4 @@
-import { holon } from "holon-ui/vite";
+import { holon } from "@holon-sh/ui/vite";
 import { defineConfig } from "vite";
 import manifest from "./package.json" with { type: "json" };
 
